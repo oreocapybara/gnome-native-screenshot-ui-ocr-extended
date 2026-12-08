@@ -165,9 +165,11 @@ export default class OcrToClipboardExtension extends Extension {
             // Selection/Screen/Window buttons use - their icon's size/stroke
             // weight comes from CSS keyed off this class, not icon properties.
             const box = new St.BoxLayout({
-                vertical: true,
                 style_class: 'icon-label-button-container',
             });
+            // St.BoxLayout's 'vertical' property is gone in newer Shells; the
+            // layout manager's orientation works on every supported version.
+            box.layout_manager.orientation = Clutter.Orientation.VERTICAL;
             box.add_child(new St.Icon({ gicon: this._icon }));
             box.add_child(new St.Label({ text: 'Extract Text' }));
 

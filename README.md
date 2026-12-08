@@ -31,7 +31,7 @@ saved image left behind.
 
 ## Requirements
 
-- GNOME Shell 45–50.
+- GNOME Shell 45–51.
 - [`tesseract`](https://github.com/tesseract-ocr/tesseract) must be
   installed separately — it is **not** bundled with the extension (GNOME
   extensions can't ship compiled binaries). Install it via your distro's
