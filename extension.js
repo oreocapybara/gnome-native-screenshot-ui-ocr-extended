@@ -343,12 +343,17 @@ export default class OcrToClipboardExtension extends Extension {
         // monitor. Setting x_expand explicitly stops the propagation. It is
         // left set on disable() on purpose: false is the value GNOME already
         // has, and unsetting it would trigger the same recompute.
-        ui._panel.x_expand = false;
+        if (ui._panel)
+            ui._panel.x_expand = false;
+        else
+            log.warn('screenshot UI panel not found; overlay may stretch');
 
         const bottomRow = ui._bottomRowContainer;
         if (bottomRow?.layout_manager instanceof Clutter.BinLayout) {
             this._nativeBottomRowLayout = bottomRow.layout_manager;
             bottomRow.layout_manager = new BottomRowLayout();
+        } else {
+            log.warn('screenshot UI bottom row not as expected; keeping its layout');
         }
     }
 
@@ -383,7 +388,7 @@ export default class OcrToClipboardExtension extends Extension {
         ui.close();
     }
 
-    // mode: 'extract' | 'search' | 'lens'
+    // mode: 'extract' | 'search' | 'qr' | 'lens'
     async _runCapture(mode) {
         // One at a time: stacked _saveScreenshot patches restore in the wrong
         // order and would leave ours in place.
@@ -469,11 +474,7 @@ export default class OcrToClipboardExtension extends Extension {
         }
         this._copy(text);
         if (qrKind(text) === 'link') {
-            // Shown even with notifications off, as it's the only way to open it.
-            this._notify('QR code link copied', text, {
-                always: true,
-                action: ['Open', () => this._openUrl(text)],
-            });
+            this._offerLink('QR code link copied', text);
         } else {
             this._notify('QR Code Copied', text.slice(0, 100));
         }
@@ -483,12 +484,7 @@ export default class OcrToClipboardExtension extends Extension {
         const kind = isQr ? qrKind(text) : 'text';
 
         if (kind === 'link') {
-            // Never open a QR link unasked. Shown even with notifications off,
-            // since this is the only way to open it.
-            this._notify('QR code link', text, {
-                always: true,
-                action: ['Open', () => this._openUrl(text)],
-            });
+            this._offerLink('QR code link', text);
         } else if (kind === 'other') {
             this._copy(text);
             this._notify('QR content copied', 'Not searched, as it may contain private data.');
@@ -502,6 +498,12 @@ export default class OcrToClipboardExtension extends Extension {
             else
                 this._notify('Invalid search URL', 'The custom URL needs http(s) and %s.', { always: true });
         }
+    }
+
+    // Never open a QR link unasked. Shown even with notifications off, since
+    // the Open button is the only way to open it.
+    _offerLink(title, url) {
+        this._notify(title, url, { always: true, action: ['Open', () => this._openUrl(url)] });
     }
 
     _copy(text) {

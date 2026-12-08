@@ -33,8 +33,8 @@ export function qrKind(data) {
 
 /** @returns {string|null} null if the custom URL is not http(s) with a %s */
 export function buildSearchUrl(engine, customUrl, text) {
-    const template = ENGINES[engine] ?? customUrl;
-    if (!/^https?:\/\/.*%s/i.test(template))
+    const template = ENGINES[engine] ?? customUrl.trim();
+    if (!/^https?:\/\/\S+$/i.test(template) || !template.includes('%s'))
         return null;
 
     // Array.from splits by code point, so the cap can't cut an emoji in half.

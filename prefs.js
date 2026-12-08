@@ -5,6 +5,8 @@ import Gtk from 'gi://Gtk';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
+import { buildSearchUrl } from './text.js';
+
 const ENGINES = ['google', 'duckduckgo', 'bing', 'custom'];
 
 const SHORTCUTS = [
@@ -12,10 +14,6 @@ const SHORTCUTS = [
     ['search-ocr-shortcut', 'Search', 'Search the recognized text or QR code content'],
     ['lens-shortcut', 'Google Lens', 'Search the selected picture. Needs Google Lens turned on'],
 ];
-
-function isValidCustomUrl(url) {
-    return /^https?:\/\/\S+$/i.test(url) && url.includes('%s');
-}
 
 export default class OcrToClipboardPreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -128,8 +126,7 @@ export default class OcrToClipboardPreferences extends ExtensionPreferences {
             const custom = ENGINES[engineRow.selected] === 'custom';
             customRow.visible = custom;
             hint.visible = custom;
-            const url = customRow.text.trim();
-            if (custom && url !== '' && !isValidCustomUrl(url))
+            if (custom && customRow.text.trim() !== '' && !buildSearchUrl('custom', customRow.text, ''))
                 customRow.add_css_class('error');
             else
                 customRow.remove_css_class('error');

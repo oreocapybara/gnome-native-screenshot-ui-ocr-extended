@@ -30,5 +30,7 @@ test('search URL encodes the query for each engine', () => {
 test('invalid custom URL gives null, long emoji text does not throw', () => {
     assert.equal(buildSearchUrl('custom', 'https://s.test/', 'x'), null);
     assert.equal(buildSearchUrl('custom', 'file:///tmp/%s', 'x'), null);
+    assert.equal(buildSearchUrl('custom', 'https://s.test/a b?q=%s', 'x'), null);
+    assert.equal(buildSearchUrl('custom', ' https://s.test/?q=%s ', 'x'), 'https://s.test/?q=x');
     assert.ok(buildSearchUrl('google', '', `a${'😀'.repeat(3000)}`));
 });

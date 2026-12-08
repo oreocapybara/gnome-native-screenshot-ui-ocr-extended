@@ -87,7 +87,7 @@ Start a capture in any of these ways, then select an area:
 | Action | What leaves your computer |
 | --- | --- |
 | Extract Text, Scan QR Code | Nothing |
-| Search | The recognized text or QR code content |
+| Search | The recognized text or QR code content (first 2000 characters) |
 | Google Lens | **The selected picture, uploaded to Google** |
 
 - **No saved screenshots.** The capture goes to a private temporary file that

@@ -14,6 +14,12 @@ function ocrError(code, message) {
     return err;
 }
 
+// Private ScreenshotUI members a capture can't work without.
+const REQUIRED_INTERNALS = [
+    '_saveScreenshot', '_getSelectedGeometry', '_stageScreenshot', '_cursor',
+    '_selectionButton', '_screenButton', '_windowButton', '_castButton', '_showPointerButton',
+];
+
 function _setSensitive(widget, sensitive) {
     widget.reactive = sensitive;
     widget.can_focus = sensitive;
@@ -36,12 +42,13 @@ function _restrictUiForOcr(ui, hideSelectionHighlight) {
     if (hideSelectionHighlight)
         ui._selectionButton.remove_style_pseudo_class('checked');
 
-    const disabledButtons = [ui._screenButton, ui._windowButton, ui._castButton];
+    // Window is already insensitive with no windows open, Cast without screencast support.
+    const disabledButtons = [ui._screenButton, ui._windowButton, ui._castButton, ui._showPointerButton];
+    const wasSensitive = disabledButtons.map(button => button.reactive);
     disabledButtons.forEach(button => _setSensitive(button, false));
 
     const cursorWasChecked = ui._showPointerButton.checked;
     ui._showPointerButton.checked = false;
-    _setSensitive(ui._showPointerButton, false);
 
     // The overlay's C (Screen) and P (pointer) keys don't check reactive.
     const keys = {};
@@ -60,8 +67,7 @@ function _restrictUiForOcr(ui, hideSelectionHighlight) {
     return () => {
         ui._screenButton.disconnectObject(keys);
         ui._showPointerButton.disconnectObject(keys);
-        disabledButtons.forEach(button => _setSensitive(button, true));
-        _setSensitive(ui._showPointerButton, true);
+        disabledButtons.forEach((button, i) => _setSensitive(button, wasSensitive[i]));
         ui._showPointerButton.checked = cursorWasChecked;
         if (ui._selectionButton.checked)
             ui._selectionButton.add_style_pseudo_class('checked');
@@ -118,6 +124,12 @@ function _patchSaveScreenshot(ui, onImage) {
 export function capturePng({ hideSelectionHighlight = false } = {}) {
     return new Promise((resolve, reject) => {
         const ui = Main.screenshotUI;
+        const missing = REQUIRED_INTERNALS.filter(name => !ui?.[name]);
+        if (missing.length) {
+            log.warn('screenshot UI internals not found:', missing.join(', '));
+            reject(ocrError('UNSUPPORTED', 'This GNOME version\'s screenshot UI is not supported'));
+            return;
+        }
         let gotImage = false;
         let done = false;
         let restoreButtons = () => {};

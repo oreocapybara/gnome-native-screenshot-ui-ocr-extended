@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
 """
-Generates a text image, OCRs it with tesseract, and checks that the
-reflow rule in ocrProcessor.js's _reflowText (single '\n' -> space,
-'\n\n' -> paragraph break) actually holds for real tesseract output.
-
-ocrProcessor.js can't be imported/run outside GNOME Shell (it imports
-gi://Gio etc.), so this exercises the same assumption directly against
-the tesseract binary instead. Run: python3 tests/test_ocr_reflow.py
+Generates a text image, OCRs it with tesseract, and checks that
+reflowText in text.js (single '\n' -> space, '\n\n' -> paragraph break)
+holds for real tesseract output. text.js runs in Node, so the real
+function is used. Run: python3 tests/test_ocr_reflow.py
 """
-import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -22,15 +18,15 @@ PARAGRAPH_ONE = (
 PARAGRAPH_TWO = "This is a separate paragraph."
 
 
+TEXT_JS = (Path(__file__).resolve().parent.parent / "text.js").as_uri()
+
+
 def reflow(text):
-    paragraphs = re.split(r"\n{2,}", text)
-    out = []
-    for p in paragraphs:
-        p = re.sub(r"\n", " ", p)
-        p = re.sub(r" {2,}", " ", p).strip()
-        if p:
-            out.append(p)
-    return "\n\n".join(out)
+    script = (f"const {{ reflowText }} = await import({TEXT_JS!r});"
+              "process.stdout.write(reflowText(require('fs').readFileSync(0, 'utf8')));")
+    return subprocess.run(["node", "--input-type=commonjs", "-e",
+                           f"(async () => {{ {script} }})()"],
+                          input=text, capture_output=True, text=True, check=True).stdout
 
 
 FONT_PATH = "/usr/share/fonts/liberation-sans-fonts/LiberationSans-Regular.ttf"

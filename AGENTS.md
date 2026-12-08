@@ -30,8 +30,8 @@ Don't attribute an AI agent as author or co-author in commits, pull requests, is
 - **Supported Shells: GNOME 45–51.** Check every API against the oldest version too (for example, `St.BoxLayout`'s `vertical` property is gone in 51, so set `layout_manager.orientation`). When adding a version, update `metadata.json` and the README.
 - **Private screenshot UI internals we depend on.** Check them against the target Shell's source with `gresource extract /usr/lib64/gnome-shell/libshell-<N>.so /org/gnome/shell/ui/screenshot.js`:
   - Methods: `Main.screenshotUI.open`, `_saveScreenshot`, `_getSelectedGeometry`.
-  - Containers: `_typeButtonContainer`, `_bottomRowContainer`, `_showPointerButtonContainer`, `_shotCastContainer`.
-  - Buttons: `_captureButton`, `_screenButton`, `_windowButton`, `_castButton`, `_showPointerButton`.
+  - Containers: `_typeButtonContainer`, `_bottomRowContainer`, `_showPointerButtonContainer`, `_shotCastContainer`, `_panel`.
+  - Buttons: `_captureButton`, `_selectionButton`, `_screenButton`, `_windowButton`, `_castButton`, `_showPointerButton`.
   - Capture state: `_stageScreenshot`, `_cursor`, `_scale`, `_cursorScale`.
 - **Google Lens** has no public API. `lens.js` serves the image from a one-time loopback server and the user's browser posts it to an undocumented endpoint. The page must send `Referrer-Policy: no-referrer`, or Lens answers 403. Expect this to break if Google changes the endpoint.
 - **Overlay stretch bug (fixed).** Removing an expanding button from the top row (on `disable()`, which also runs when the screen locks) made Clutter recompute the panel's expand flag. The native buttons' `x_expand` then propagated up and the panel filled the monitor. `_patchScreenshotUI()` pins `Main.screenshotUI._panel.x_expand = false` to prevent it. Don't remove that line. `tests/overlay/run.sh` checks this in a headless GNOME Shell.
