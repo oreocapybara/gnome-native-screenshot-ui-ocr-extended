@@ -1,14 +1,15 @@
 {
   "uuid": "ocr-to-clipboard@oreocapybara",
   "name": "Native Screenshot UI OCR Extended",
-  "description": "Adds OCR to GNOME's native screenshot picker and panel: select an area, extract its text, and copy it straight to your clipboard. Requires tesseract (e.g. `sudo dnf install tesseract` or `sudo apt install tesseract-ocr`) to be installed separately.",
+  "description": "Adds OCR to GNOME's native screenshot picker and panel: select an area, extract its text, and copy it straight to your clipboard, or search it (text or QR code) with your chosen search engine. An optional Google Lens action, off by default, uploads the selected picture to Google. QR codes need zbar. Requires tesseract (e.g. `sudo dnf install tesseract` or `sudo apt install tesseract-ocr`) to be installed separately.",
   "shell-version": [
     "45",
     "46",
     "47",
     "48",
     "49",
-    "50"
+    "50",
+    "51"
   ],
   "url": "https://github.com/oreocapybara/gnome-native-screenshot-ui-ocr-extended",
   "donations": {
