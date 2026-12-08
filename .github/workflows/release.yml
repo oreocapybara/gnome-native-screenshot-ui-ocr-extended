@@ -45,7 +45,7 @@ jobs:
       - name: Package extension
         run: |
           zip -r ocr-to-clipboard@oreocapybara.shell-extension.zip \
-            extension.js prefs.js ocrProcessor.js log.js metadata.json \
+            extension.js prefs.js ocrProcessor.js lens.js text.js log.js metadata.json \
             icons schemas
 
       - name: Package extensions.gnome.org upload
@@ -53,7 +53,7 @@ jobs:
         # gschemas.compiled in the zip is unnecessary and can trip review.
         run: |
           zip -r ocr-to-clipboard@oreocapybara.ego.zip \
-            extension.js prefs.js ocrProcessor.js log.js metadata.json \
+            extension.js prefs.js ocrProcessor.js lens.js text.js log.js metadata.json \
             icons schemas -x schemas/gschemas.compiled
 
       - name: Create/update release

@@ -1,0 +1,6 @@
+{
+  "uuid": "probe@ocr-to-clipboard-tests",
+  "name": "ocr-to-clipboard test probe",
+  "description": "Measures the screenshot overlay for tests/overlay/run.sh. Not for installation.",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"]
+}

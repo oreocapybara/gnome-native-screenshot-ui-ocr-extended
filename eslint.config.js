@@ -18,6 +18,7 @@ export default [
                 printerr: 'readonly',
                 ARGV: 'readonly',
                 console: 'readonly',
+                TextEncoder: 'readonly',
             },
         },
         rules: {
