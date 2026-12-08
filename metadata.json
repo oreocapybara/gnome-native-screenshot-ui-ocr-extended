@@ -17,6 +17,6 @@
     "kofi": "oreodoescode"
   },
   "settings-schema": "org.gnome.shell.extensions.ocr-to-clipboard",
-  "version": 3,
-  "version-name": "0.1.2"
+  "version": 4,
+  "version-name": "1.0.0"
 }

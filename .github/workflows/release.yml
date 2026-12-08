@@ -16,28 +16,37 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install packaging tools
         run: sudo apt-get update && sudo apt-get install -y jq libglib2.0-bin zip
 
-      - name: Resolve release tag
+      # main only takes PRs, so the version comes from the tags and is written
+      # into the packaged metadata.json instead of being committed.
+      - name: Resolve release version
         id: release_tag
         if: github.event_name == 'push'
         run: |
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-            tag_name="$GITHUB_REF_NAME"
+            version="${GITHUB_REF_NAME#v}"
+            number="$(git tag -l 'v*' | wc -l)"
           else
-            version_name="$(jq -r '."version-name" // empty' metadata.json)"
-
-            if [ -z "$version_name" ]; then
-              echo "metadata.json is missing version-name" >&2
-              exit 1
-            fi
-
-            tag_name="v${version_name#v}"
+            last="$(git tag -l 'v*' --sort=-v:refname | head -n 1)"
+            version="$(git log -z --format=%B "$last..HEAD" |
+              node .github/scripts/next-version.js "${last#v}")"
+            number="$(($(git tag -l 'v*' | wc -l) + 1))"
           fi
 
-          echo "tag_name=$tag_name" >> "$GITHUB_OUTPUT"
+          if [ -z "$version" ]; then
+            echo "No feat, fix, perf or refactor commits since the last release."
+            exit 0
+          fi
+
+          jq --arg name "$version" --argjson number "$number" \
+            '."version-name" = $name | .version = $number' metadata.json > metadata.tmp
+          mv metadata.tmp metadata.json
+          echo "tag_name=v$version" >> "$GITHUB_OUTPUT"
 
       - name: Compile settings schema
         run: glib-compile-schemas schemas/
@@ -57,7 +66,7 @@ jobs:
             icons schemas -x schemas/gschemas.compiled
 
       - name: Create/update release
-        if: github.event_name == 'push'
+        if: steps.release_tag.outputs.tag_name
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.release_tag.outputs.tag_name }}
