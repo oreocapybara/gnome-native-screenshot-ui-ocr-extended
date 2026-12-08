@@ -4,3 +4,4 @@ schemas/gschemas.compiled
 node_modules/
 venv/
 .superpowers/
+.fuse_hidden*
