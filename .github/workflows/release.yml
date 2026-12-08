@@ -45,7 +45,7 @@ jobs:
       - name: Package extension
         run: |
           zip -r ocr-to-clipboard@oreocapybara.shell-extension.zip \
-            extension.js prefs.js ocrProcessor.js log.js metadata.json \
+            extension.js prefs.js ocrProcessor.js lens.js text.js log.js metadata.json \
             icons schemas
 
       - name: Create/update release

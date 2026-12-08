@@ -29,6 +29,28 @@ saved image left behind.
 - Preferences let you independently turn off the panel icon and/or the
   notification banner.
 
+## Search and Google Lens
+
+| Action | Shortcut | What leaves your computer |
+| --- | --- | --- |
+| Extract Text: copy a QR code's content, or the text | `Super+Shift+O` | Nothing |
+| Search: search the QR content or text | `Super+Shift+S` | The text |
+| Google Lens: search the picture | `Super+Shift+L` | **The selected picture, uploaded to Google** |
+
+- Search never opens a QR code link by itself: a notification shows the
+  address with an **Open** button. Other QR content, such as Wi-Fi details,
+  is copied and not searched.
+- The top bar icon opens a menu with Extract Text, Search Text, Scan QR Code
+  and, when enabled, Google Lens. Scan QR Code only reads QR codes: it copies
+  the content and shows links with an **Open** button. It needs `zbar`.
+- Choose Google, DuckDuckGo, Bing or a custom URL in Preferences.
+- Google Lens is **off by default**. Enable it in Preferences. Your browser
+  fetches the picture from a short-lived server on your own computer and
+  uploads it to Google. It relies on an undocumented Google endpoint, so it
+  may stop working.
+- Shortcuts can be changed with `gsettings`, keys `capture-ocr-shortcut`,
+  `search-ocr-shortcut` and `lens-shortcut`.
+
 ## Requirements
 
 - GNOME Shell 45–51.
@@ -44,6 +66,10 @@ saved image left behind.
 
   If tesseract isn't found, the extension will tell you via a
   notification rather than failing silently.
+
+- [`zbar`](https://github.com/mchehab/zbar) is optional, for QR codes
+  (`sudo dnf install zbar` or `sudo apt install zbar-tools`). Without it,
+  only text is read.
 
 ## Installation
 
@@ -79,24 +105,9 @@ Open via the GNOME Extensions app (gear icon next to this extension) or
 - **Show Panel Icon** — show/hide the top bar icon.
 - **Show Notifications** — enable/disable the post-capture notification.
 - **Overlay Button Placement** — a dropdown with two options:
-  - *Bottom Row (Icon Only)* (default) — next to Show Pointer, no known
-    issues.
+  - *Bottom Row (Icon Only)* (default) — next to Show Pointer.
   - *Top Row (With Label)* — next to Screen/Window/Selection, with a
-    label — see Known Issues.
-
-## Known Issues
-
-- Choosing **Top Row (With Label)** in the placement preference above can
-  make that entire row stretch to the full screen width after the system
-  suspends or the screen blanks. This is a GNOME Shell layout bug
-  triggered specifically by a 4th button being present in that row, not
-  by anything this extension draws — the three native buttons are equally
-  affected, confirmed by removing this extension's button and by
-  comparing allocated widths directly. It's purely cosmetic (clicking
-  still works) and clears up if you close and reopen the screenshot
-  overlay. The default placement (Bottom Row) isn't affected, since that
-  row uses a different, non-homogeneous container that isn't subject to
-  this bug.
+    label.
 
 ## License
 
