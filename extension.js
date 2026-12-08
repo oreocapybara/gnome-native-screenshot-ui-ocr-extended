@@ -391,7 +391,11 @@ export default class OcrToClipboardExtension extends Extension {
             this._ownCapture = true;
             let pending;
             try {
-                pending = capturePng();
+                const button = this._buttons?.[mode];
+                pending = capturePng({
+                    hideSelectionHighlight:
+                        button?.get_parent() === Main.screenshotUI._typeButtonContainer,
+                });
             } finally {
                 this._ownCapture = false;
             }
@@ -409,7 +413,7 @@ export default class OcrToClipboardExtension extends Extension {
             if (!this._settings)
                 return;
 
-            if (mode === 'qr') {
+            if (mode === 'qr' || (isQr && mode !== 'search')) {
                 this._showQr(text);
             } else if (!text) {
                 this._notify('No text found', 'The selected area did not contain recognizable text.');
@@ -417,7 +421,7 @@ export default class OcrToClipboardExtension extends Extension {
                 this._search(text, isQr);
             } else {
                 this._copy(text);
-                this._notify(isQr ? 'QR Code Copied' : 'OCR Complete', text.slice(0, 100));
+                this._notify('OCR Complete', text.slice(0, 100));
             }
         } catch (err) {
             if (err.code === 'CANCELLED')
@@ -441,7 +445,7 @@ export default class OcrToClipboardExtension extends Extension {
         }
     }
 
-    // QR-only scan: always copy, and offer links behind an Open button.
+    // Scan QR and Extract Text: always copy, and offer links behind an Open button.
     _showQr(text) {
         if (!text) {
             this._notify('No QR code found', 'The selected area did not contain a QR code.');

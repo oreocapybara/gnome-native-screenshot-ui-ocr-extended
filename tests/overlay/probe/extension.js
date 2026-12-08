@@ -1,6 +1,7 @@
 // Test probe for tests/overlay/run.sh: checks the screenshot overlay panel
 // never stretches to the monitor width, with Extract Text in the top row,
-// across disable() and enable() of the extension (what a screen lock does).
+// across disable() and enable() of the extension (what a screen lock does),
+// and that an Extract Text capture highlights no native type button.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -40,6 +41,44 @@ export default class Probe extends Extension {
         return ok;
     }
 
+    // During an Extract Text capture only our top-row button is highlighted,
+    // even if Screen was the active type; both are restored afterwards.
+    async _highlight() {
+        const ui = Main.screenshotUI;
+        const lit = () => [ui._selectionButton, ui._screenButton, ui._windowButton]
+            .filter(b => b.has_style_pseudo_class('checked')).length;
+        // With no windows (headless), open() always falls back to Selection.
+        // Pretend there is one so Screen is remembered, as in a real session.
+        ui._syncWindowButtonSensitivity = () => (ui._windowButton.reactive = true);
+        ui.open();
+        await wait(900);
+        ui._screenButton.checked = true;
+        ui.close();
+        await wait(900);
+
+        Main.extensionManager.lookup(UUID).stateObj._runCapture('extract');
+        await wait(900);
+        const during = lit();
+        const selecting = ui._selectionButton.checked;
+        ui.close();
+        await wait(900);
+
+        ui.open();
+        await wait(900);
+        const restored = lit() === 1 && ui._screenButton.has_style_pseudo_class('checked');
+        ui._selectionButton.checked = true;
+        const selectionLit = ui._selectionButton.has_style_pseudo_class('checked');
+        ui.close();
+        await wait(900);
+
+        delete ui._syncWindowButtonSensitivity;
+
+        const ok = during === 0 && selecting && restored && selectionLit;
+        report('highlight', `native lit ${during}, selecting ${selecting},`,
+            `restored ${restored && selectionLit}`, ok ? 'ok' : 'WRONG');
+        return ok;
+    }
+
     async _run() {
         await wait(1500);
         const extPath = GLib.build_filenamev([GLib.get_user_data_dir(), 'gnome-shell', 'extensions', UUID]);
@@ -55,6 +94,7 @@ export default class Probe extends Extension {
         Main.extensionManager.enableExtension(UUID);
         results.push(await this._measure('after re-enable'));
         results.push(await this._measure('reopened'));
+        results.push(await this._highlight());
 
         report(results.every(Boolean) ? 'PASS' : 'FAIL');
     }

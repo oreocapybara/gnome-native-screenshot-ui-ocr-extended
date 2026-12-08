@@ -27,7 +27,15 @@ function _setSensitive(widget, sensitive) {
 // capture, switching to screencast, and the cursor-visibility toggle
 // unusable while an OCR capture is in progress - Selection-only, no
 // recording, cursor forced off (OCR never wants the pointer baked in).
-function _restrictUiForOcr(ui) {
+// With hideSelectionHighlight, Selection stays checked (it drives the area
+// selector) but isn't drawn as such, so our own button is the only one lit.
+function _restrictUiForOcr(ui, hideSelectionHighlight) {
+    // The overlay remembers Screen/Window from last time; put it back later.
+    const previousType = [ui._screenButton, ui._windowButton].find(button => button.checked);
+    ui._selectionButton.checked = true;
+    if (hideSelectionHighlight)
+        ui._selectionButton.remove_style_pseudo_class('checked');
+
     const disabledButtons = [ui._screenButton, ui._windowButton, ui._castButton];
     disabledButtons.forEach(button => _setSensitive(button, false));
 
@@ -39,6 +47,10 @@ function _restrictUiForOcr(ui) {
         disabledButtons.forEach(button => _setSensitive(button, true));
         _setSensitive(ui._showPointerButton, true);
         ui._showPointerButton.checked = cursorWasChecked;
+        if (ui._selectionButton.checked)
+            ui._selectionButton.add_style_pseudo_class('checked');
+        if (previousType)
+            previousType.checked = true;
     };
 }
 
@@ -87,7 +99,7 @@ function _patchSaveScreenshot(ui, onImage) {
 // them ourselves always returns AccessDenied. Main.screenshotUI captures
 // pixels via the Shell.Screenshot GObject directly, in-process, bypassing
 // that D-Bus gate entirely - so we drive that UI instead of the D-Bus API.
-export function capturePng() {
+export function capturePng({ hideSelectionHighlight = false } = {}) {
     return new Promise((resolve, reject) => {
         const ui = Main.screenshotUI;
         let gotImage = false;
@@ -117,7 +129,7 @@ export function capturePng() {
         // up the chosen mode's button states itself, which would otherwise
         // clobber our disabling if we did it first.
         ui.open().then(() => {
-            restoreButtons = _restrictUiForOcr(ui);
+            restoreButtons = _restrictUiForOcr(ui, hideSelectionHighlight);
         });
     });
 }
