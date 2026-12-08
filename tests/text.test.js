@@ -15,6 +15,8 @@ test('QR payloads: only http(s) is a link, secrets are never searched', () => {
         assert.equal(qrKind(data), 'other', data);
     assert.equal(qrKind('Note: bring snacks'), 'text');
     assert.equal(qrKind('4006381333931'), 'text');
+    // zbarimg prints one code per line: a secret in any of them counts.
+    assert.equal(qrKind('hello\nWIFI:T:WPA;S:home;P:secret;;'), 'other');
 });
 
 test('search URL encodes the query for each engine', () => {

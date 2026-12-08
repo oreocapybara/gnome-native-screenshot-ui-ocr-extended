@@ -114,6 +114,11 @@ export default class OcrToClipboardExtension extends Extension {
         this._lens.stop();
         this._lens = null;
         this._settings.disconnectObject(this);
+        // A mode switch may be waiting for 'closed' to reopen the overlay.
+        Main.screenshotUI.disconnectObject(this);
+        // Closing ends a capture in progress, which restores what it patched.
+        if (this._capturing)
+            Main.screenshotUI.close(true);
 
         if (this._idleSourceId) {
             GLib.source_remove(this._idleSourceId);
@@ -380,6 +385,11 @@ export default class OcrToClipboardExtension extends Extension {
 
     // mode: 'extract' | 'search' | 'lens'
     async _runCapture(mode) {
+        // One at a time: stacked _saveScreenshot patches restore in the wrong
+        // order and would leave ours in place.
+        if (this._capturing)
+            return;
+
         // checked stays true for the whole capture, as a visible "this mode is
         // active" indicator, however the capture was triggered.
         if (this._buttons?.[mode])
@@ -399,7 +409,13 @@ export default class OcrToClipboardExtension extends Extension {
             } finally {
                 this._ownCapture = false;
             }
-            const image = await pending;
+            this._capturing = true;
+            let image;
+            try {
+                image = await pending;
+            } finally {
+                this._capturing = false;
+            }
             // this._settings is null if the extension got disabled meanwhile.
             if (!this._settings)
                 return;
@@ -433,7 +449,7 @@ export default class OcrToClipboardExtension extends Extension {
             }
 
             if (err.code === 'TESSERACT_NOT_FOUND') {
-                this._notify('Tesseract not installed', 'Install tesseract to use this extension.');
+                this._notify('Tesseract not installed', 'Install tesseract to use this extension.', { always: true });
                 return;
             }
 
@@ -500,26 +516,37 @@ export default class OcrToClipboardExtension extends Extension {
         if (!always && !this._settings.get_boolean('show-notifications'))
             return;
 
+        // GNOME 45 has the older positional MessageTray API.
+        const legacy = !MessageTray.Source.prototype.addNotification;
+        const sourceTitle = 'Native Screenshot UI OCR Extended';
+
         if (!this._notifSource) {
-            this._notifSource = new MessageTray.Source({
-                title: 'Native Screenshot UI OCR Extended',
-                icon: this._icon,
-            });
+            if (legacy) {
+                const icon = this._icon;
+                this._notifSource = new MessageTray.Source(sourceTitle);
+                this._notifSource.getIcon = () => icon;
+            } else {
+                this._notifSource = new MessageTray.Source({ title: sourceTitle, icon: this._icon });
+            }
             this._notifSource.connectObject('destroy', () => {
                 this._notifSource = null;
             }, this);
             Main.messageTray.add(this._notifSource);
         }
 
-        const notification = new MessageTray.Notification({
-            source: this._notifSource,
-            title,
-            body,
-            // A notification with a button has to stay until the user sees it.
-            'is-transient': !action,
-        });
+        const notification = legacy
+            ? new MessageTray.Notification(this._notifSource, title, body)
+            : new MessageTray.Notification({ source: this._notifSource, title, body });
+        // A notification with a button has to stay until the user sees it.
+        if (legacy)
+            notification.setTransient(!action);
+        else
+            notification.isTransient = !action;
         if (action)
             notification.addAction(...action);
-        this._notifSource.addNotification(notification);
+        if (legacy)
+            this._notifSource.showNotification(notification);
+        else
+            this._notifSource.addNotification(notification);
     }
 }

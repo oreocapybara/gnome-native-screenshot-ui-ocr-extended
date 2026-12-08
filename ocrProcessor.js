@@ -43,7 +43,23 @@ function _restrictUiForOcr(ui, hideSelectionHighlight) {
     ui._showPointerButton.checked = false;
     _setSensitive(ui._showPointerButton, false);
 
+    // The overlay's C (Screen) and P (pointer) keys don't check reactive.
+    const keys = {};
+    ui._screenButton.connectObject('notify::checked', () => {
+        if (!ui._screenButton.checked)
+            return;
+        ui._selectionButton.checked = true;
+        if (hideSelectionHighlight)
+            ui._selectionButton.remove_style_pseudo_class('checked');
+    }, keys);
+    ui._showPointerButton.connectObject('notify::checked', () => {
+        if (ui._showPointerButton.checked)
+            ui._showPointerButton.checked = false;
+    }, keys);
+
     return () => {
+        ui._screenButton.disconnectObject(keys);
+        ui._showPointerButton.disconnectObject(keys);
         disabledButtons.forEach(button => _setSensitive(button, true));
         _setSensitive(ui._showPointerButton, true);
         ui._showPointerButton.checked = cursorWasChecked;
@@ -103,6 +119,7 @@ export function capturePng({ hideSelectionHighlight = false } = {}) {
     return new Promise((resolve, reject) => {
         const ui = Main.screenshotUI;
         let gotImage = false;
+        let done = false;
         let restoreButtons = () => {};
         const restoreSave = _patchSaveScreenshot(ui, image => {
             gotImage = true;
@@ -120,6 +137,7 @@ export function capturePng({ hideSelectionHighlight = false } = {}) {
             tracker);
 
         function cleanup() {
+            done = true;
             ui.disconnectObject(tracker);
             restoreButtons();
             restoreSave();
@@ -129,7 +147,20 @@ export function capturePng({ hideSelectionHighlight = false } = {}) {
         // up the chosen mode's button states itself, which would otherwise
         // clobber our disabling if we did it first.
         ui.open().then(() => {
+            // 'closed' already fired, e.g. open() couldn't grab input.
+            if (done)
+                return;
+            // open() returns without showing anything while recording, so
+            // 'closed' would never come and our patch would outlive us.
+            if (!ui.visible) {
+                cleanup();
+                reject(ocrError('CANCELLED', 'Screenshot UI did not open'));
+                return;
+            }
             restoreButtons = _restrictUiForOcr(ui, hideSelectionHighlight);
+        }).catch(e => {
+            cleanup();
+            reject(e);
         });
     });
 }

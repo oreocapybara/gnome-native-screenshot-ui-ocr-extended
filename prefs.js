@@ -185,7 +185,8 @@ export default class OcrToClipboardPreferences extends ExtensionPreferences {
             title: 'Keyboard shortcuts',
             // The description is Pango markup, so the key names must be escaped.
             description: GLib.markup_escape_text('To change a shortcut, set its key with gsettings, for example:\n' +
-                'gsettings set org.gnome.shell.extensions.ocr-to-clipboard ' +
+                `gsettings --schemadir ${GLib.build_filenamev([this.path, 'schemas'])} ` +
+                'set org.gnome.shell.extensions.ocr-to-clipboard ' +
                 'search-ocr-shortcut "[\'<Super><Shift>f\']"', -1),
         });
         page.add(group);

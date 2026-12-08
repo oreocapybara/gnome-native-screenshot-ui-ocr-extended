@@ -27,7 +27,8 @@ export function reflowText(text) {
 export function qrKind(data) {
     if (/^https?:\/\/\S+$/i.test(data))
         return 'link';
-    return /^[a-z][a-z0-9+.-]*:\S/i.test(data) ? 'other' : 'text';
+    // Every line is checked: zbarimg prints one line per code found.
+    return /^[a-z][a-z0-9+.-]*:\S/im.test(data) ? 'other' : 'text';
 }
 
 /** @returns {string|null} null if the custom URL is not http(s) with a %s */
