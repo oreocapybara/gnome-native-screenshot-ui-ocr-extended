@@ -175,7 +175,7 @@ enough. Changes to Preferences load without a logout.
 
 ```sh
 npx eslint .
-node --test tests/text.test.js
+node --test tests/*.test.js
 python3 tests/test_ocr_reflow.py          # needs Pillow and tesseract
 glib-compile-schemas --strict schemas/
 tests/overlay/run.sh                      # headless GNOME Shell, about 20 seconds
@@ -187,6 +187,9 @@ tests/overlay/run.sh                      # headless GNOME Shell, about 20 secon
   branch.
 - Pushing the branch opens a pull request to `dev`. Merging into `dev` opens a
   release pull request to `main`.
+- Merging into `main` publishes a release. Commit prefixes pick the version:
+  `fix:`, `perf:` or `refactor:` for a patch, `feat:` for a minor, `!` (as in
+  `feat!:`) for a major. Other prefixes alone release nothing.
 - If you add a `.js` file, add it to both zip lists in
   `.github/workflows/release.yml`.
 

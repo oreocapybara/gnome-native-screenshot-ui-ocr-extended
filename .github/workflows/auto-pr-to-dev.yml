@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Ensure auto-pr label exists
         env:
@@ -32,20 +34,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          git log --no-merges --reverse --format='- %s' "origin/dev..HEAD" > "$RUNNER_TEMP/body.md"
+
           # Check if a PR already exists for this branch targeting dev
           EXISTING_PR=$(gh pr list --head "${{ github.ref_name }}" --base dev --json number --jq '.[0].number')
 
           if [ -n "$EXISTING_PR" ]; then
+            gh pr edit "$EXISTING_PR" --body-file "$RUNNER_TEMP/body.md"
             echo "PR #$EXISTING_PR already exists for ${{ github.ref_name }} → dev"
           else
             gh pr create \
               --base dev \
               --head "${{ github.ref_name }}" \
               --title "Merge ${{ github.ref_name }} into dev" \
-              --body "Automated PR to merge \`${{ github.ref_name }}\` into \`dev\`.
-
-          ---
-          *This PR was created automatically by GitHub Actions.*" \
+              --body-file "$RUNNER_TEMP/body.md" \
               --label "auto-pr"
             echo "Created PR for ${{ github.ref_name }} → dev"
           fi
