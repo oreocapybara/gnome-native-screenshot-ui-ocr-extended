@@ -44,6 +44,6 @@ Don't attribute an AI agent as author or co-author in commits, pull requests, is
   - Before committing, run `npx eslint .`, `node --test tests/text.test.js`, `python3 tests/test_ocr_reflow.py` and `glib-compile-schemas --strict schemas/`.
   - `tests/overlay/run.sh` loads the extension in a headless GNOME Shell (own D-Bus session and throwaway XDG dirs, about 20 seconds) and checks the overlay panel never stretches. Extend its probe for other overlay behavior instead of asking the user to log out to test.
   - Keep decision logic in pure modules like `text.js`, so Node can test it outside GNOME Shell.
-- **Releases.** `release.yml` zips an explicit list of `.js` files, so add any new module there. `icons/` and `schemas/` are included whole. Run the Prepare Release workflow to bump the version.
+- **Releases.** `release.yml` builds two zips (release and extensions.gnome.org), each from an explicit list of `.js` files, so add any new module to both. `icons/` and `schemas/` are included whole. Run the Prepare Release workflow to bump the version.
 - **Git.** Never commit to `main`. Work on `feat/`, `fix/`, `refactor/` or `hotfix/` branches. Pushing one opens a PR to `dev`, and `dev` opens a release PR to `main`.
 - **extensions.gnome.org.** No bundled binaries, and the Lens upload must stay disclosed in the description.
